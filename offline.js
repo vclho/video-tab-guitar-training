@@ -1,5 +1,5 @@
 'use strict';
-const version='stringsea-web-v1';
+const version='stringsea-web-v2';
 const root=self.registration.scope;
 const urls=['./','index.html','cover.css','entrance.js','icon.png','lesson.bin'].map(name=>new URL(name,root).href);
 self.addEventListener('install',event=>{
@@ -22,6 +22,15 @@ self.addEventListener('fetch',event=>{
  if(!urls.includes(url.href))return;
  event.respondWith((async()=>{
    const cache=await caches.open(version);
+   if(url.pathname.endsWith('/lesson.bin')){
+     try{
+       const response=await fetch(new Request(req,{cache:'no-cache'}));
+       if(response.ok){
+         await cache.put(url.href,response.clone()).catch(()=>{});
+         return response
+       }
+     }catch{}
+   }
    return (await cache.match(url.href))||fetch(req)
  })())
 });
