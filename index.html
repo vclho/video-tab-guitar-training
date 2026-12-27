@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ebf5f5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src blob:; worker-src 'self'; frame-src 'self' blob:; object-src blob:; base-uri 'none'; form-action 'none'">
+<title>弦海 ｜ video-tab-guitar-training</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="cover.css">
+<script src="entrance.js" defer></script>
+</head>
+<body>
+<section id="cover">
+ <main>
+  <header>
+   <img src="icon.png" alt="" width="72" height="72">
+   <h1>弦海</h1>
+   <div class="sub">指彈練習室</div>
+  </header>
+  <form id="gate" hidden autocomplete="off">
+   <label for="pin">練習密碼</label>
+   <input id="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="••••••" required>
+   <fieldset><legend>播放版本</legend>
+    <label><input type="radio" name="quality" value="light" checked><span>慳流量 <small id="small">540p</small></span></label>
+    <label><input type="radio" name="quality" value="full"><span>高清 <small>1080p</small></span></label>
+   </fieldset>
+   <button id="go" type="submit">開始練習</button>
+   <progress id="meter" max="100" value="0" hidden></progress>
+  </form>
+  <div id="missing" hidden>
+   <h2>需要專用連結</h2>
+   <p>請開啟已儲存嘅私人練習連結，或掃描你嘅 QR Code，再輸入六位數密碼。</p>
+  </div>
+  <div id="message" role="status"></div>
+  <noscript>請開啟 JavaScript 以顯示互動琴譜。</noscript>
+ </main>
+ <div class="gulls" aria-hidden="true"><svg viewBox="0 0 155 75" fill="none" stroke="#31767a" stroke-linecap="round" stroke-width="2.5"><path d="M8 41q15-2 23 9 4-14 21-21M69 12q9-1 16 6 3-9 15-11m-8 44q9-1 15 5 5-8 13-8"/></svg></div>
+ <svg id="sea" viewBox="0 0 1500 435" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#6dbbbb"/><stop offset="1" stop-color="#16757e"/></linearGradient></defs>
+ <path fill="#bfdedd" d="M0 81 Q 180 165 273 154 T 535 220 T 898 222 Q 1030 181 1120 205 T 1500 71 V441H0Z"/>
+ <path fill="#8bbec1" d="M0 182 Q 120 108 317 208 T 752 263 H1500V441H0Z"/>
+ <path fill="#6eabad" d="M705 270 Q 1060 257 1197 180 T 1388 139 Q 1443 139 1500 82 V435H705Z"/>
+ <path fill="url(#w)" d="M0 248 Q255 214 612 260 T1500 224 V441 H0Z"/>
+ <path fill="#0a6574" d="M0 340 C392 132 680 462 1056 341 S1450 274 1500 302 V440H0Z"/>
+ <g id="strings" stroke="#e0fbef" stroke-opacity=".58" stroke-width="1.6" fill="none"></g>
+ </svg>
+ <aside aria-hidden="true"></aside>
+</section>
+</body></html>
