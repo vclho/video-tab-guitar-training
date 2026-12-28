@@ -32,6 +32,9 @@ iframe#app{display:block;position:fixed;inset:0;background:white;width:100%;heig
 @media(max-width:630px){main{padding:24px}aside{right:-2%;bottom:24%;width:24vw}.gulls{top:5%;left:6%;width:20%}}
 @media(max-height:620px){#cover{padding:10px 15px}main{padding:13px 26px}header{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}header img{margin:0;width:48px;height:48px}h1{font-size:27px}#pin{margin:5px 0 10px;padding:6px}fieldset{margin:0 0 10px}fieldset span,button{padding:9px}}
 @media print{#cover{display:none!important}}
+@media screen and (orientation:landscape) and (max-height:545px) and (max-width:1100px){
+ iframe#app{inset:env(safe-area-inset-top,0px) auto auto env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
 /* Offline practice */
 main{width:min(100%,412px);padding:24px 31px 21px}
 header{margin-bottom:19px}

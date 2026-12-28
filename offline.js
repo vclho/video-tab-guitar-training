@@ -3,7 +3,7 @@ importScripts('./pack-info.js');
 const release=self.practiceFiles, root=self.registration.scope;
 const url=path=>new URL(path,root).href;
 const shell=new Map([...Object.keys(release.shell),'pack-info.js'].map(path=>[url(path),path]));
-// Both the bookmarked directory and index.html load the same verified offline page.
+// The same release serves both saved private bookmarks and Home Screen launches.
 shell.set(root,'index.html');
 const hex=bytes=>Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
 async function fetchClean(path){
