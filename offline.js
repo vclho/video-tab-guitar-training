@@ -1,36 +1,44 @@
 'use strict';
-const version='stringsea-web-v2';
-const root=self.registration.scope;
-const urls=['./','index.html','cover.css','entrance.js','icon.png','lesson.bin'].map(name=>new URL(name,root).href);
-self.addEventListener('install',event=>{
- event.waitUntil((async()=>{
-  const cache=await caches.open(version);
-  await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
-  await self.skipWaiting()
- })())
-});
-self.addEventListener('activate',event=>{
- event.waitUntil((async()=>{
-  await Promise.all((await caches.keys()).filter(k=>k.startsWith('stringsea-web-')&&k!==version).map(k=>caches.delete(k)));
-  await self.clients.claim()
- })())
-});
+importScripts('./pack-info.js');
+const release=self.practiceFiles, root=self.registration.scope;
+const url=path=>new URL(path,root).href;
+const shell=new Map([...Object.keys(release.shell),'pack-info.js'].map(path=>[url(path),path]));
+// Both the bookmarked directory and index.html load the same verified offline page.
+shell.set(root,'index.html');
+const hex=bytes=>Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+async function fetchClean(path){
+ const r=await fetch(url(path),{cache:'reload',credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!r.ok||r.redirected)throw Error('Unavailable file');
+ const data=await r.clone().arrayBuffer();
+ if(path==='pack-info.js'){
+   if(new TextDecoder().decode(data).trim()!=='self.practiceFiles='+JSON.stringify(release)+';')throw Error('Release changed')
+ }else{
+   const [len,digest]=release.shell[path];
+   if(data.byteLength!==len||hex(await crypto.subtle.digest('SHA-256',data))!==digest)throw Error('Incomplete file')
+ }
+ return r
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ // Never retire the previous working copy unless the new one is complete.
+ const cache=await caches.open(release.cache);
+ await Promise.all([...new Set(shell.values())].map(async path=>cache.put(url(path),await fetchClean(path))));
+ await self.skipWaiting()
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+ for(const key of await caches.keys()){
+  if(key.startsWith('stringsea-web-')&&key!==release.cache)await caches.delete(key)
+ }
+})()));
 self.addEventListener('fetch',event=>{
- const req=event.request;
- if(req.method!=='GET')return;
- const url=new URL(req.url);url.hash='';
- if(!urls.includes(url.href))return;
+ if(event.request.method!=='GET')return;
+ const address=new URL(event.request.url);address.hash='';address.search='';
+ const path=shell.get(address.href);if(!path)return;
  event.respondWith((async()=>{
-   const cache=await caches.open(version);
-   if(url.pathname.endsWith('/lesson.bin')){
-     try{
-       const response=await fetch(new Request(req,{cache:'no-cache'}));
-       if(response.ok){
-         await cache.put(url.href,response.clone()).catch(()=>{});
-         return response
-       }
-     }catch{}
-   }
-   return (await cache.match(url.href))||fetch(req)
+   const cache=await caches.open(release.cache),saved=await cache.match(url(path));
+   if(saved)return saved;
+   const fresh=await fetchClean(path);
+   await cache.put(url(path),fresh.clone()).catch(()=>{});
+   return fresh
  })())
 });

@@ -1,0 +1,11 @@
+{
+ "name":"弦海 · 指彈練習室",
+ "short_name":"弦海",
+ "lang":"zh-HK",
+ "id":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#ebf5f5",
+ "background_color":"#ebf5f5",
+ "icons":[{"src":"icon.png","type":"image/png","sizes":"320x320"}]
+}
