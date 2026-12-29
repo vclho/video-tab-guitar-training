@@ -308,7 +308,7 @@ async function render(id,progress=()=>{}){
  current=song;
  const frame=document.createElement('iframe');
  frame.id='app';frame.title='弦海 · 指彈練習室';frame.setAttribute('allow','autoplay; fullscreen');frame.allowFullscreen=true;
- const data={song:{...song,files:media},settings:prefs,library:entries,tab,flow:prefs.continuous??true,text:lyrics,...assets};
+ const data={song:{...song,files:media},settings:prefs,library:entries,tab,flow:prefs.continuous??true,text:lyrics,pdf:!!tracks[i]?.sheet,...assets};
  const buffer=enc.encode(JSON.stringify(data));let raw='';
  for(let i=0;i<buffer.length;i+=24000)raw+=String.fromCharCode(...buffer.subarray(i,i+24000));
  frame.srcdoc=lesson.reader.replace('__LIBRARY_BASE64__',btoa(raw));
@@ -319,6 +319,56 @@ async function render(id,progress=()=>{}){
 }
 const types={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',m4a:'audio/mp4',mp3:'audio/mpeg',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',txt:'text/plain',pdf:'application/pdf',json:'application/json',html:'text/html'};
 const ext=f=>f.name.split('.').pop().toLowerCase();
+// The colour PDF: page images to read here, and the real file to keep.
+const scoreView=$('scoreView'),scorePages=$('scorePages'),zoomSteps=[75,100,125,150,200,250,300];
+let scoreTurn=0,scoreFile=null,scoreURL='',pageURLs=[],scoreZoom=100;
+function sizeScore(next){
+ const across=(scorePages.scrollLeft+scorePages.clientWidth/2)/scorePages.scrollWidth,down=(scorePages.scrollTop+scorePages.clientHeight/2)/scorePages.scrollHeight;
+ scoreZoom=next;scorePages.style.setProperty('--zoom',next/100);
+ $('scoreSize').textContent=next+'%';
+ $('scoreSmaller').disabled=next===zoomSteps[0];$('scoreBigger').disabled=next===zoomSteps.at(-1);
+ scorePages.scrollLeft=across*scorePages.scrollWidth-scorePages.clientWidth/2;
+ scorePages.scrollTop=down*scorePages.scrollHeight-scorePages.clientHeight/2
+}
+$('scoreSmaller').onclick=()=>sizeScore(zoomSteps[Math.max(0,zoomSteps.indexOf(scoreZoom)-1)]);
+$('scoreBigger').onclick=()=>sizeScore(zoomSteps[Math.min(zoomSteps.length-1,zoomSteps.indexOf(scoreZoom)+1)]);
+$('closeScore').onclick=()=>scoreView.close();
+scoreView.addEventListener('close',()=>{
+ // Keep the PDF itself until the next one opens, in case it is still being saved.
+ scoreTurn++;scorePages.replaceChildren();pageURLs.forEach(u=>URL.revokeObjectURL(u));pageURLs=[]
+});
+function scoreNote(message){$('scoreNote').textContent=message;$('scoreNote').hidden=!message}
+$('scoreSave').onclick=e=>{
+ // An app opened from the iPhone or iPad Home Screen has no downloads, so hand the file to the share sheet.
+ if(!scoreFile||navigator.standalone!==true||!navigator.canShare?.({files:[scoreFile]}))return;
+ e.preventDefault();
+ navigator.share({files:[scoreFile]}).catch(err=>{if(err?.name!=='AbortError')scoreNote('未能儲存。請用 Safari 開啟練習室再下載。')})
+};
+async function openScore(custom){
+ const file=tracks[indexOfTrack(current.id)]?.sheet;
+ if(!file||scoreView.open)return;
+ const turn=++scoreTurn,save=$('scoreSave');
+ URL.revokeObjectURL(scoreURL);scoreURL='';scoreFile=null;save.removeAttribute('href');
+ $('scoreTitle').textContent=current.title+' · PDF';
+ scoreNote('載入中…');scoreView.showModal();scorePages.focus();sizeScore(100);
+ try{
+   const key=await aes(from64(lesson.mk),['decrypt']);
+   const box=new Uint8Array(await decrypt(key,await bytes(file),file));
+   const start=4+new DataView(box.buffer).getUint32(0),info=text(box.subarray(4,start));
+   if(turn!==scoreTurn)return;
+   let at=start;
+   const part=(size,type)=>new Blob([box.subarray(at,at+=size)],{type});
+   scoreFile=new File([part(info.pdf,'application/pdf')],info.name,{type:'application/pdf'});
+   scoreURL=URL.createObjectURL(scoreFile);save.href=scoreURL;save.download=info.name;
+   scorePages.replaceChildren(...info.pages.map((page,i)=>{
+     const img=new Image(page.width,page.height),url=URL.createObjectURL(part(page.size,'image/png'));
+     pageURLs.push(url);img.alt='第 '+(i+1)+' 頁，共 '+info.pages.length+' 頁';img.src=url;
+     return img
+   }));
+   scorePages.scrollTop=0;
+   scoreNote(custom>0?'PDF 係原本嘅指法，未包括你改過嘅 '+custom+' 個音。想要自己嘅版本，可以喺 iPad 或者電腦用列印。':'')
+ }catch{if(turn===scoreTurn)scoreNote('未能載入 PDF。請連線後再試。')}
+}
 function pick(){
  const input=document.createElement('input');input.type='file';input.multiple=true;
  input.accept=Object.keys(types).map(e=>'.'+e).join(',');
@@ -438,6 +488,7 @@ window.studioAction=async d=>{
    case 'prefs':await saveJSON(d.value,'prefs/'+current.id);break;
    case 'save':await save(d);break;
    case 'print':player.contentWindow.print();break;
+   case 'pdf':await openScore(d.custom);break;
    case 'lock':location.reload();break;
    case 'remove':{
     if(indexOfTrack(current.id)>=0||!confirm('移除此瀏覽器中的歌曲副本？原有檔案會保留。'))return;

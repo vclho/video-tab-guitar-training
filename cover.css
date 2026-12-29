@@ -88,3 +88,33 @@ details p{font-size:12px;color:#5d717a}
 #songChoices button span{grid-column:2;grid-row:1 / 3;font-size:12px;font-weight:550;color:#006866}
 #songChoices button:disabled{cursor:default;opacity:.55}
 #songChoices button:enabled:hover{background:#d8f2ed}
+/* Colour PDF viewer */
+#scoreView{width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#e6f0f2;color:#143d4f}
+#scoreView[open]{display:flex;flex-direction:column}
+#scoreView header{display:flex;flex:none;align-items:center;justify-content:flex-start;gap:10px;margin:0;text-align:left;background:white;border-bottom:1px solid #d3e3e6;padding:max(7px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 7px max(18px,env(safe-area-inset-left))}
+#scoreView h2{flex:1;min-width:0;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scoreView button,#scoreSave{width:auto;min-width:44px;min-height:44px;padding:0 10px;font-size:15px;font-weight:600;letter-spacing:.02em;border-radius:10px;background:transparent;color:#006866}
+#scoreView button:hover{background:#e4f3f2}
+#scoreView .scoreZoom button{font-size:22px;font-weight:500}
+#scoreView button:disabled{opacity:.35;cursor:default}
+.scoreZoom{display:flex;align-items:center}
+#scoreSize{min-width:44px;text-align:center;font:500 13px system-ui;color:#486672}
+#scoreSave{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 16px;background:#007a78;color:white;text-decoration:none;cursor:pointer}
+#scoreSave:hover{background:#006765}
+#scoreSave:focus-visible{outline:3px solid #82cfcc;outline-offset:1px}
+#scoreSave:not([href]){opacity:.45;pointer-events:none}
+#scoreNote{flex:none;margin:0;padding:9px max(18px,env(safe-area-inset-left));font-size:13px;line-height:1.55;color:#5d4a1f;background:#fff5df;border-bottom:1px solid #f0dfb8}
+#scorePages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));outline:none}
+#scorePages img{display:block;width:calc(min(100%,920px)*var(--zoom,1));height:auto;max-width:none;margin:0 auto 16px;background:white;box-shadow:0 2px 14px #14344c1f}
+@media(max-width:560px){
+ #scoreView header{flex-wrap:wrap;gap:0 8px;padding-inline:14px 8px}
+ #scoreView h2{flex:1 1 60%}
+ #scoreView .scoreZoom{order:1}
+ #scoreSave{order:2;margin:0 6px 0 auto;min-height:38px}
+ #scorePages{padding-inline:8px}
+}
+@media(max-height:480px){
+ #scoreView header{padding-block:max(2px,env(safe-area-inset-top)) 2px}
+ #scoreView button,#scoreSave{min-height:38px}
+ #scoreNote{padding-block:5px}
+}

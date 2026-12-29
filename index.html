@@ -79,6 +79,16 @@
  </svg>
  <aside aria-hidden="true"></aside>
 </section>
+<dialog id="scoreView" aria-labelledby="scoreTitle">
+ <header>
+  <h2 id="scoreTitle"></h2>
+  <div class="scoreZoom"><button id="scoreSmaller" type="button" aria-label="縮細">−</button><output id="scoreSize">100%</output><button id="scoreBigger" type="button" aria-label="放大">+</button></div>
+  <a id="scoreSave" role="button">下載 PDF</a>
+  <button id="closeScore" type="button">關閉</button>
+ </header>
+ <p id="scoreNote" role="status" hidden></p>
+ <div id="scorePages" tabindex="0" aria-label="彩色指法譜"></div>
+</dialog>
 <dialog id="songChooser" aria-labelledby="chooseTitle">
  <header><h2 id="chooseTitle">揀歌練習</h2><button id="closeChoices" type="button" aria-label="取消揀歌">取消</button></header>
  <div id="songChoices"></div>
