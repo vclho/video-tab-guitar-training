@@ -119,3 +119,49 @@ details p{font-size:12px;color:#5d717a}
  #scoreView button,#scoreSave{min-height:38px}
  #scoreNote{padding-block:5px}
 }
+/* The dark look, with the colours of the player's own. The sun is the moon then. */
+@media screen{
+:root[data-theme=dark]{color:#e6f0f2;background:#0e1b22;color-scheme:dark}
+[data-theme=dark] #cover{background:linear-gradient(172deg,#0b1820,#13293a 48%,#24414a 82%)}
+[data-theme=dark] #cover>aside{background:linear-gradient(#f6ebcd,#e6d3a0)}
+[data-theme=dark] .gulls [stroke]{stroke:#8fbcc2}
+[data-theme=dark] #sea [fill="#bfdedd"]{fill:#1b3a43}
+[data-theme=dark] #sea [fill="#8bbec1"]{fill:#1f424c}
+[data-theme=dark] #sea [fill="#6eabad"]{fill:#1a3a44}
+[data-theme=dark] #sea [stop-color="#6dbbbb"]{stop-color:#1d4a55}
+[data-theme=dark] #sea [stop-color="#16757e"]{stop-color:#12303a}
+[data-theme=dark] #sea [fill="#0a6574"]{fill:#0f262f}
+[data-theme=dark] #strings{stroke:#4fb0b0}
+[data-theme=dark] main{background:#14242cf0;border-color:#2f4a56;box-shadow:0 23px 70px #0007}
+[data-theme=dark] h1{color:#eef6f7}
+[data-theme=dark] :is(.sub,p,details,#offlineState,#scoreSize){color:#a8bcc4}
+[data-theme=dark] :is(#pin,#linkText){background:#0e1b22;border-color:#3f5966;color:#e6f0f2}
+[data-theme=dark] #pin::placeholder{color:#4d6975}
+[data-theme=dark] fieldset span{border-color:#35505b}
+[data-theme=dark] fieldset input:checked+span{color:#8be4db;background:#17494a;border-color:#2fb5ac}
+[data-theme=dark] fieldset em{color:#a2b8c0}
+[data-theme=dark] fieldset em.saved{color:#5fdcae}
+[data-theme=dark] button{background:#2fb5ac;color:#0a1a21}
+[data-theme=dark] button:hover{background:#55c9bf}
+[data-theme=dark] :is(#saveOffline,#pickSong){color:#8be4db;background:#17343a;border-color:#2f7a75}
+[data-theme=dark] :is(#saveOffline,#pickSong):hover{background:#1b5253}
+[data-theme=dark] #offlineState[data-status=ready]{color:#7fe0b4;background:#143a30}
+[data-theme=dark] :is(#offlineState[data-status=error],#message:not(:empty)){color:#ffb08a}
+[data-theme=dark] :is(#missing,details[open] summary){border-color:#283f4a}
+[data-theme=dark] summary{color:#8fd8dc}
+[data-theme=dark] details p{color:#94aab3}
+[data-theme=dark] iframe#app{background:#0e1b22}
+[data-theme=dark] #songChooser{background:#16262e;border-color:#33505b;color:#e6f0f2}
+[data-theme=dark] #songChooser::backdrop{background:#03080cb8}
+[data-theme=dark] #songChoices button{color:#e6f0f2;background:#1a2d36;border-color:#35505b}
+[data-theme=dark] #songChoices button:enabled:hover{background:#1f4247}
+[data-theme=dark] #songChoices button small{color:#a8bcc4}
+[data-theme=dark] :is(#songChoices button span,#closeChoices,#scoreView button){color:#76dbd2}
+[data-theme=dark] :is(#closeChoices,#scoreView button){background:transparent}
+[data-theme=dark] #scoreView{background:#0a141a;color:#e6f0f2}
+[data-theme=dark] #scoreView header{background:#16262e;border-color:#283f4a}
+[data-theme=dark] #scoreView button:hover{background:#22383f}
+[data-theme=dark] #scoreSave{background:#2fb5ac;color:#0a1a21}
+[data-theme=dark] #scoreSave:hover{background:#55c9bf}
+[data-theme=dark] #scoreNote{color:#f3dcae;background:#3b2c12;border-color:#5a4520}
+}

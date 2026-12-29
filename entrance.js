@@ -292,6 +292,12 @@ async function saveJSON(x,k){
 function savedView(){
  try{const v=JSON.parse(localStorage.getItem('sea-view'));return v&&typeof v==='object'?v:{}}catch{return {}}
 }
+// This page follows the switch between light and dark in the player.
+function paintTheme(){
+ const dark=savedView().dark===true;
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ document.querySelector('meta[name=theme-color]').content=dark?'#0e1b22':'#ebf5f5'
+}
 const urlFor=blob=>{let url=URL.createObjectURL(blob);objectURLs.push(url);return url};
 const fileKey=(id,kind)=>id+'/'+kind;
 async function render(id,progress=()=>{}){
@@ -323,7 +329,9 @@ async function render(id,progress=()=>{}){
  const data={song:{...song,files:media},settings:prefs,library:entries,tab,flow:prefs.continuous??true,view:savedView(),text:lyrics,pdf:!!tracks[i]?.sheet,...assets};
  const buffer=enc.encode(JSON.stringify(data));let raw='';
  for(let i=0;i<buffer.length;i+=24000)raw+=String.fromCharCode(...buffer.subarray(i,i+24000));
- frame.srcdoc=lesson.reader.replace('__LIBRARY_BASE64__',btoa(raw));
+ const page=lesson.reader.replace('__LIBRARY_BASE64__',btoa(raw));
+ // Dark from the first moment, so that it never flashes white.
+ frame.srcdoc=data.view.dark===true?page.replace('<html ','<html data-theme="dark" '):page;
  offlineButton=null;
  frame.addEventListener('load',()=>attachOffline(frame));
  player=frame;document.body.append(frame);$('cover').hidden=true;
@@ -499,7 +507,7 @@ window.studioAction=async d=>{
    }
    case 'prefs':
      // Which panels are open is the same for every song.
-     if(d.value?.view)try{localStorage.setItem('sea-view',JSON.stringify(d.value.view))}catch{}
+     if(d.value?.view)try{localStorage.setItem('sea-view',JSON.stringify(d.value.view));paintTheme()}catch{}
      await saveJSON(d.value,'prefs/'+current.id);break;
    case 'save':await save(d);break;
    case 'print':player.contentWindow.print();break;
