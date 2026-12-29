@@ -280,6 +280,9 @@ async function saveJSON(x,k){
  const bytes=await sealJSON(x,k);
  await request('readwrite',s=>s.put(bytes,k))
 }
+function savedView(){
+ try{const v=JSON.parse(localStorage.getItem('sea-view'));return v&&typeof v==='object'?v:{}}catch{return {}}
+}
 const urlFor=blob=>{let url=URL.createObjectURL(blob);objectURLs.push(url);return url};
 const fileKey=(id,kind)=>id+'/'+kind;
 async function render(id,progress=()=>{}){
@@ -308,7 +311,7 @@ async function render(id,progress=()=>{}){
  current=song;
  const frame=document.createElement('iframe');
  frame.id='app';frame.title='弦海 · 指彈練習室';frame.setAttribute('allow','autoplay; fullscreen');frame.allowFullscreen=true;
- const data={song:{...song,files:media},settings:prefs,library:entries,tab,flow:prefs.continuous??true,text:lyrics,pdf:!!tracks[i]?.sheet,...assets};
+ const data={song:{...song,files:media},settings:prefs,library:entries,tab,flow:prefs.continuous??true,view:savedView(),text:lyrics,pdf:!!tracks[i]?.sheet,...assets};
  const buffer=enc.encode(JSON.stringify(data));let raw='';
  for(let i=0;i<buffer.length;i+=24000)raw+=String.fromCharCode(...buffer.subarray(i,i+24000));
  frame.srcdoc=lesson.reader.replace('__LIBRARY_BASE64__',btoa(raw));
@@ -485,7 +488,10 @@ window.studioAction=async d=>{
      }
      break
    }
-   case 'prefs':await saveJSON(d.value,'prefs/'+current.id);break;
+   case 'prefs':
+     // Which panels are open is the same for every song.
+     if(d.value?.view)try{localStorage.setItem('sea-view',JSON.stringify(d.value.view))}catch{}
+     await saveJSON(d.value,'prefs/'+current.id);break;
    case 'save':await save(d);break;
    case 'print':player.contentWindow.print();break;
    case 'pdf':await openScore(d.custom);break;
