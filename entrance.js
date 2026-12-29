@@ -1,5 +1,14 @@
 'use strict';
 (()=>{
+// An update can take over while the page is still loading, which leaves an older page with this newer script.
+// Load the page again, once. Raise the number here and in index.html whenever this script needs a changed page.
+let again=document.documentElement.dataset.page!=='2';
+try{
+ if(!again)sessionStorage.removeItem('sea-again');
+ else if(sessionStorage.getItem('sea-again'))again=false;
+ else sessionStorage.setItem('sea-again','1')
+}catch{again=false}
+if(again){location.reload();return}
 const $=id=>document.getElementById(id), enc=new TextEncoder(),dec=new TextDecoder();
 const keyText=location.hash.slice(1);
 const strings=$('strings');
@@ -398,7 +407,7 @@ function checkTab(q){
    if(!Number.isFinite(b.t)||b.t<end-.001||!Number.isFinite(b.end)||b.end<=b.t||!Number.isInteger(b.n)||b.n<1||b.n>16||!b.e?.length||b.e.length>128)bad();
    let p=-1,time=b.t-.02;
    for(const [t,f,k,n] of b.e){
-    if(!Number.isFinite(t)||t<=time||t>=b.end||!Number.isInteger(n)||n<=p||n>=8*b.n||!str(k)||!Array.isArray(f)||!f.length||f.length>6)bad();
+    if(!Number.isFinite(t)||t<=time||t>=b.end||!Number.isInteger(n)||n<=p||n>=8*b.n||!str(k)||!Array.isArray(f)||f.length>6)bad();
     for(const [s,fret] of f)if(!Number.isInteger(s)||s<1||s>6||typeof fret!=='string'||!/^(x|\d{1,2})$/.test(fret))bad();
     p=n;time=t
    }
