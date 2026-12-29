@@ -79,40 +79,47 @@ async function shellOK(restore=false){
  return true
 }
 async function countSaved(q,cache){
- if(!pack||!cache)return {count:0,total:0,mb:0,ok:false};
- const parts=Object.entries(pack.media[q]);
- let count=0,size=0;
+ if(!pack)return {count:0,total:0,mb:0,ok:false,tracks:[]};
+ const parts=Object.entries(pack.media[q]),saved=[];
+ let size=0;
  for(const [path,info] of parts){
    const data=await fromCache(cache,path);
-   if(data&&await consistent(data,info))count++;
+   saved.push(!!data&&await consistent(data,info));
    size+=info[0]
  }
- return {count,total:parts.length,mb:Math.round(size/1000000),ok:count===parts.length&&count>0}
+ const groups=pack.groups?.[q]||[parts.map((_,i)=>i)];
+ const tracks=groups.map(group=>group.every(i=>saved[i]));
+ const count=saved.filter(Boolean).length;
+ return {count,total:parts.length,mb:Math.round(size/1000000),ok:count===parts.length&&count>0,tracks}
 }
 const ready=q=>checks.shell&&checks[q]?.ok;
+const hasTrack=(q,i)=>!!(checks.shell&&checks[q]?.tracks[i]);
+const available=q=>checks.shell&&checks[q]?.tracks.some(Boolean);
 function state(tag,message){
  $('offlineState').dataset.status=tag;$('offlineState').textContent=message
 }
 function showStatus(){
  if(busy)return;
- const q=quality(),current=checks[q],alt=other(q);
+ const q=quality(),item=checks[q],alt=other(q);
  for(const k of choices){
    const el=$(k+'Status'),item=checks[k];
    el.classList.toggle('saved',!!ready(k));
-   if(item?.total)el.textContent=ready(k)?'✓ 已下載':item.count&&item.count<item.total?'已存 '+item.count+'/'+item.total:item.mb+' MB'
+   if(item?.total)el.textContent=ready(k)?'✓ 已下載':available(k)?'已存 '+item.tracks.filter(Boolean).length+'/'+item.tracks.length+' 首':item.count?'已存 '+item.count+'/'+item.total:item.mb+' MB'
  }
  $('saveOffline').hidden=!!ready(q);
- $('saveLabel').textContent=current?.count&&current.count<current.total?'繼續下載離線版':'下載離線版';
+ $('saveLabel').textContent=item?.count&&item.count<item.total?'繼續下載離線版':'下載離線版';
  $('go').textContent=navigator.onLine?'開始練習':'離線練習';
- if(ready(q))state('ready','✓ 已可離線練習 · '+label(q));
- else if(!navigator.onLine)state('error','呢個畫質未下載。'+(ready(alt)?'請轉用 '+label(alt)+'。':'請先連線下載離線版。'));
+ $('pickSong').textContent='揀歌練習';
+ if(ready(q))state('ready','✓ 已可離線練習 · 全部歌曲 · '+label(q));
+ else if(available(q))state('ready','✓ 已可離線練習 · '+item.tracks.filter(Boolean).length+' / '+item.tracks.length+' 首 · '+label(q));
+ else if(!navigator.onLine)state('error','呢個畫質未下載。'+(available(alt)?'請轉用 '+label(alt)+'。':'請先連線下載離線版。'));
  else if(!sw||!pack||!window.isSecureContext)state('error','未能啟用離線功能，請用 Safari 開啟完整連結。');
- else if(current?.count&&current.count<current.total)state('partial','已儲存 '+current.count+' / '+current.total+' 部分，可繼續下載。');
- else if(current?.ok&&!checks.shell)state('partial','影片已儲存，請完成離線設定。');
- else state('available','下載包括影片、原聲同彩色指法譜。');
+ else if(item?.count&&item.count<item.total)state('partial','已儲存 '+item.count+' / '+item.total+' 部分，可繼續下載。');
+ else if(item?.ok&&!checks.shell)state('partial','影片已儲存，請完成離線設定。');
+ else state('available','下載離線版包括全部內置歌曲、影片同彩色指法譜。');
  if(offlineButton){
-   offlineButton.textContent=ready(screenQuality)?'✓ 離線可用':'↓ 離線版';
-   offlineButton.title=label(screenQuality)+' · 離線練習';
+   offlineButton.textContent=hasTrack(screenQuality,indexOfTrack(current.id))?'✓ 離線可用':'↓ 離線版';
+   offlineButton.title=label(screenQuality)+' · 呢首歌嘅離線狀態';
  }
 }
 async function inspect({auto=false,restore=false,only=null}={}){
@@ -125,7 +132,7 @@ async function inspect({auto=false,restore=false,only=null}={}){
  if(n!==generation)return;
  checks=result;
  const q=quality();
- if(auto&&!busy&&!selected&&!ready(q)&&ready(other(q)))select(other(q));
+ if(auto&&!busy&&!selected&&!available(q)&&available(other(q)))select(other(q));
  showStatus()
 }
 $('gate').querySelector('fieldset').onchange=()=>{selected=true;$('message').textContent='';showStatus()};
@@ -188,7 +195,56 @@ async function download(k,q,files,save=false,onProgress){
  }
  return new Blob(pieces,{type:'video/mp4'})
 }
-let db=null,lesson=null,current=null,uk=null,player=null,builtIn,entries=[],picked={},objectURLs=[];
+let db=null,lesson=null,current=null,uk=null,player=null,tracks=[],entries=[],picked={},objectURLs=[];
+const indexOfTrack=id=>tracks.findIndex(track=>track.song.id===id);
+const allFiles=q=>[...new Set(tracks.flatMap(track=>track[q]))];
+function mergeCatalog(saved){
+ // Keep local imports and per-user labels on upgrades. New built-ins need no database migration.
+ const catalog=Array.isArray(saved)?saved:[];
+ const builtIn=tracks.map(({song})=>{
+   const old=catalog.find(s=>s.id===song.id);
+   return old?{...song,title:old.title,artist:old.artist}:song
+ });
+ return [...builtIn,...catalog.filter(s=>indexOfTrack(s.id)<0)]
+}
+function chooseTrack(q){
+ const dialog=$('songChooser'),list=$('songChoices');
+ return new Promise(resolve=>{
+   let selected=null;
+   for(const [i,{song}] of tracks.entries()){
+     const item=entries.find(e=>e.id===song.id);
+     const button=document.createElement('button');
+     const title=document.createElement('strong'),artist=document.createElement('small'),badge=document.createElement('span');
+     const stored=hasTrack(q,i)?q:hasTrack(other(q),i)?other(q):null;
+     const use=!navigator.onLine&&stored?stored:q;
+     const mb=Math.round(tracks[i][use].reduce((bytes,file)=>bytes+(pack?.media[use][file]?.[0]||0),0)/1e6);
+     title.textContent=item.title;artist.textContent=item.artist;
+     badge.textContent=hasTrack(use,i)?'✓ '+label(use):navigator.onLine?(mb?mb+' MB':'載入'):'未下載';
+     button.disabled=!navigator.onLine&&!stored;
+     button.append(title,artist,badge);
+     button.onclick=()=>{selected=song.id;dialog.close()};
+     list.append(button)
+   }
+   $('closeChoices').onclick=()=>dialog.close();
+   dialog.addEventListener('close',()=>{list.replaceChildren();resolve(selected)},{once:true});
+   dialog.showModal()
+ })
+}
+async function openTrack(i,q,progress){
+ const mk=await aes(from64(lesson.mk),['decrypt']);
+ const files=tracks[i];
+ let use=q,blob;
+ if(!navigator.onLine&&!hasTrack(q,i)&&hasTrack(other(q),i))use=other(q);
+ try{blob=await download(mk,use,files[use],false,progress)}
+ catch(err){
+   use=other(use);
+   await inspect({only:use});
+   if(!hasTrack(use,i))throw err;
+   blob=await download(mk,use,files[use],false,progress)
+ }
+ screenQuality=use;select(use);remember(use);
+ return blob
+}
 async function vault(){
  db=await new Promise((resolve,reject)=>{
   const o=indexedDB.open('stringsea-browser-v1',1);
@@ -226,20 +282,27 @@ async function saveJSON(x,k){
 }
 const urlFor=blob=>{let url=URL.createObjectURL(blob);objectURLs.push(url);return url};
 const fileKey=(id,kind)=>id+'/'+kind;
-async function render(id){
+async function render(id,progress=()=>{}){
  const song=entries.find(e=>e.id===id)||entries[0];
  const media={...song.files},assets={},prefs=await read('prefs/'+song.id,true).catch(()=>null)||{};
- const urls=objectURLs;objectURLs=[];
+ const urls=objectURLs;
+ const i=indexOfTrack(song.id);
  let tab=null,lyrics;
- if(song.id==='sky'){
-   media.video=builtIn;assets.poster=lesson.poster;tab=lesson.tab;
- }else for(let key of ['audio','video','score']){
+ if(i>=0){
+   const blob=await openTrack(i,quality(),progress);
+   objectURLs=[];
+   media.video=urlFor(blob);assets.poster=tracks[i].poster;tab=tracks[i].tab;
+   await saveJSON(song.id,'lastTrack').catch(()=>{})
+ }else{
+   objectURLs=[];
+   for(let key of ['audio','video','score']){
     if(!media[key])continue;
     const bin=await read(fileKey(song.id,key));
     if(!bin)throw Error('檔案已遺失，請重新加入。');
     if(key==='score'&&media.score==='score.json'){tab=text(bin);continue}
     if(key==='score'&&media.score==='score.txt'){lyrics=dec.decode(bin);continue}
     media[key]=urlFor(new Blob([bin],{type:song.types[key]}))
+   }
  }
  player?.remove();urls.forEach(u=>URL.revokeObjectURL(u));
  current=song;
@@ -311,7 +374,7 @@ async function save(input){
  const song=old?structuredClone(old):{id:crypto.randomUUID(),names:{},files:{},types:{},pages:0,duration:0};
  song.title=input.title;song.artist=input.artist;song.capo=input.capo;song.tempo=input.tempo;
  const fresh={},changed={};
- if(song.id!=='sky'){
+ if(indexOfTrack(song.id)<0){
    for(const k of ['video','audio','score']){
      if(input[k]==='keep')continue;
      delete song.names[k];delete song.files[k];delete song.types[k];changed[k]=true;
@@ -356,13 +419,28 @@ window.studioAction=async d=>{
   switch(d.action){
    case 'reset':picked={};break;
    case 'pick':pick();break;
-   case 'select':await render(d.id);break;
+   case 'select':{
+     if(busy)return;
+     const doc=player.contentDocument,dialog=doc.getElementById('collection'),total=doc.getElementById('total');
+     const label=total.textContent;
+     const prevent=e=>e.preventDefault();
+     busy=true;dialog.inert=true;dialog.addEventListener('cancel',prevent);
+     try{
+       total.textContent='載入中…';
+       await render(d.id,n=>{total.textContent='載入中 '+n+'%'})
+     }finally{
+       dialog.inert=false;dialog.removeEventListener('cancel',prevent);
+       total.textContent=label;busy=false;
+       await inspect({only:screenQuality})
+     }
+     break
+   }
    case 'prefs':await saveJSON(d.value,'prefs/'+current.id);break;
    case 'save':await save(d);break;
    case 'print':player.contentWindow.print();break;
    case 'lock':location.reload();break;
    case 'remove':{
-    if(current.id==='sky'||!confirm('移除此瀏覽器中的歌曲副本？原有檔案會保留。'))return;
+    if(indexOfTrack(current.id)>=0||!confirm('移除此瀏覽器中的歌曲副本？原有檔案會保留。'))return;
     const next=entries.filter(s=>s.id!==current.id),catalog=await sealJSON(next,'catalog');
     await request('readwrite',store=>{
       for(const k of ['audio','video','score'])store.delete(fileKey(current.id,k));
@@ -377,7 +455,7 @@ window.studioAction=async d=>{
  }
 };
 function attachOffline(frame){
- if(frame!==player||current.id!=='sky')return;
+ if(frame!==player||indexOfTrack(current.id)<0)return;
  const doc=frame.contentDocument,bar=doc.getElementById('libraryBar');
  if(!bar||doc.getElementById('offlineAction'))return;
  const button=doc.createElement('button');
@@ -393,7 +471,8 @@ function attachOffline(frame){
  dialog.oncancel=e=>{if(busy)e.preventDefault()};
  function refreshPanel(){
   const ok=ready(screenQuality);
-  note.textContent=label(screenQuality)+(ok?' · 已可離線練習，影片、原聲同彩色指法譜已經儲存喺呢部裝置。':' · 下載影片、原聲同彩色指法譜。已儲存嘅部分唔會重複下載。');
+  const here=hasTrack(screenQuality,indexOfTrack(current.id));
+  note.textContent=label(screenQuality)+(ok?' · 已可離線練習，全部內置歌曲、影片同彩色指法譜已儲存。':(here?' · 呢首歌已可離線練習。':' · ')+'下載全部內置歌曲，已儲存嘅部分唔會重複下載。');
   store.hidden=!!ok
  }
  button.onclick=async()=>{
@@ -406,7 +485,7 @@ function attachOffline(frame){
    try{
      note.textContent='準備下載…';await prepareDevice();
      const mk=await aes(from64(lesson.mk),['decrypt']);
-     await download(mk,screenQuality,lesson[screenQuality],true,(n,checking)=>{note.textContent=checking?'核對檔案…':'下載中　'+n+'%'});
+     await download(mk,screenQuality,allFiles(screenQuality),true,(n,checking)=>{note.textContent=checking?'核對檔案…':'下載中　'+n+'%'});
      remember(screenQuality);refreshPanel()
    }catch(err){note.textContent=err.message||storageError}
    finally{busy=done.disabled=store.disabled=false;showStatus()}
@@ -415,12 +494,12 @@ function attachOffline(frame){
 }
 $('gate').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
- const save=e.submitter===$('saveOffline'),target=save?$('saveLabel'):$('go');
+ const save=e.submitter===$('saveOffline'),pick=e.submitter===$('pickSong'),target=save?$('saveLabel'):pick?$('pickSong'):$('go');
  if(save)persistRequest();
  const q=quality(),pin=$('pin').value;
  busy=true;++generation;
  $('gate').querySelector('fieldset').disabled=true;
- $('go').disabled=$('saveOffline').disabled=true;
+ $('go').disabled=$('pickSong').disabled=$('saveOffline').disabled=true;
  $('message').textContent='';$('pin').value='';
  target.textContent='正在解鎖…';
  state('checking',save?'請保持畫面開啟，直到完成下載。':'正在開啟練習室…');
@@ -433,7 +512,8 @@ $('gate').onsubmit=async e=>{
    let bundle;
    try{bundle=text(await decrypt(k,payload.subarray(16),'lesson-v1'))}
    catch{throw Error('密碼或專用連結不正確，請再試一次。')}
-   const mk=await aes(from64(bundle.mk),['decrypt']);
+   lesson=bundle;
+   tracks=[bundle,...(bundle.additional||[])];
    $('meter').value=0;$('meter').hidden=false;
    const progress=(n,checking)=>{
       $('meter').value=n;
@@ -441,34 +521,36 @@ $('gate').onsubmit=async e=>{
    };
    if(save){
      await prepareDevice();
-     await download(mk,q,bundle[q],true,progress);
+     const mk=await aes(from64(bundle.mk),['decrypt']);
+     await download(mk,q,allFiles(q),true,progress);
      remember(q);
      return
    }
-   let use=q,blob;
-   if(!navigator.onLine&&!ready(q)&&ready(other(q)))select(use=other(q));
-   try{blob=await download(mk,use,bundle[use],false,progress)}
-   catch(err){
-     use=other(use);
-     await inspect({only:use});
-     if(!ready(use))throw err;
-     select(use);
-     blob=await download(mk,use,bundle[use],false,progress)
-   }
-   lesson=bundle;screenQuality=use;
    uk=await aes(from64(lesson.uk),['encrypt','decrypt']);
-   await vault().catch(()=>{});
-   try{entries=await read('catalog',true)||[lesson.song]}
-   catch{db?.close();db=null;entries=[lesson.song]}
-   builtIn=URL.createObjectURL(blob);
-   remember(use);await render('sky')
+   if(!db)await vault().catch(()=>{});
+   try{entries=mergeCatalog(await read('catalog',true))}
+   catch{db?.close();db=null;entries=mergeCatalog([])}
+   let id=await read('lastTrack',true).catch(()=>null);
+   if(indexOfTrack(id)<0)id=tracks[0].song.id;
+   if(pick||!navigator.onLine)await inspect();
+   if(pick){
+     target.textContent='揀歌練習';$('meter').hidden=true;
+     id=await chooseTrack(q);
+     if(!id)return;
+     $('meter').hidden=false
+   }else if(!navigator.onLine){
+     const usable=i=>hasTrack(q,i)||hasTrack(other(q),i);
+     if(!usable(indexOfTrack(id)))id=tracks.find((_,i)=>usable(i))?.song.id||id
+   }
+   await render(id,progress)
  }catch(err){
    failed=true;
    message=err.name==='QuotaExceededError'?storageError:(err.message||'未能完成，請檢查連線再試。');
    $('pin').focus()
  }finally{
+   if(!player){lesson=uk=null;tracks=[];entries=[]}
    busy=false;
-   $('go').disabled=$('saveOffline').disabled=$('gate').querySelector('fieldset').disabled=false;
+   $('go').disabled=$('pickSong').disabled=$('saveOffline').disabled=$('gate').querySelector('fieldset').disabled=false;
    $('meter').hidden=true;
    $('message').textContent=message;
    if(failed||!save)await inspect({only:failed?null:screenQuality});

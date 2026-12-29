@@ -30,10 +30,13 @@
    <label for="pin">練習密碼</label>
    <input id="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="••••••" required>
    <fieldset><legend>播放版本</legend>
-    <label><input type="radio" name="quality" value="light" checked><span>慳流量 <small id="small">540p</small><em id="lightStatus">18 MB</em></span></label>
-    <label><input type="radio" name="quality" value="full"><span>高清 <small>1080p</small><em id="fullStatus">67 MB</em></span></label>
+    <label><input type="radio" name="quality" value="light" checked><span>慳流量 <small id="small">540p</small><em id="lightStatus">…</em></span></label>
+    <label><input type="radio" name="quality" value="full"><span>高清 <small>1080p</small><em id="fullStatus">…</em></span></label>
    </fieldset>
-   <button id="go" type="submit">開始練習</button>
+   <div class="startRow">
+    <button id="go" type="submit">開始練習</button>
+    <button id="pickSong" type="submit">揀歌練習</button>
+   </div>
    <button id="saveOffline" type="submit" value="offline">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg>
     <span id="saveLabel">下載離線版</span>
@@ -41,13 +44,13 @@
    <progress id="meter" max="100" value="0" hidden></progress>
    <div id="offlineState" role="status" data-status="checking">檢查離線檔案…</div>
    <details id="how">
-    <summary>點樣喺 iPad 離線練習？</summary>
+    <summary>點樣用 iPhone 或 iPad 離線練習？</summary>
     <ol>
      <li>有 Wi-Fi 時用 Safari 開私人連結，加入書籤。想放喺主畫面，可以撳「分享」再揀「加入主畫面」。</li>
      <li>用日後練習嘅書籤或主畫面圖示開啟，輸入密碼、揀畫質，再撳「下載離線版」。</li>
      <li>等到顯示「已可離線練習」就可以斷網。用同一入口開啟，輸入密碼就彈得。</li>
     </ol>
-    <p>下載包括影片、原聲同彩色指法譜。請保留私人連結。清除網站資料後要重新下載。</p>
+    <p>下載離線版會儲存全部內置歌曲嘅影片、原聲同彩色指法譜。新增歌曲後只需補下載未儲存嘅部分。請保留私人連結。清除網站資料後要重新下載。</p>
    </details>
   </form>
   <div id="missing" hidden>
@@ -76,4 +79,8 @@
  </svg>
  <aside aria-hidden="true"></aside>
 </section>
+<dialog id="songChooser" aria-labelledby="chooseTitle">
+ <header><h2 id="chooseTitle">揀歌練習</h2><button id="closeChoices" type="button" aria-label="取消揀歌">取消</button></header>
+ <div id="songChoices"></div>
+</dialog>
 </body></html>

@@ -73,3 +73,18 @@ details p{font-size:12px;color:#5d717a}
  #offlineState,details,progress{grid-column:1/-1;margin:0}
  #saveOffline{margin:0;padding:9px}header{margin-bottom:6px}
 }
+.startRow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#pickSong{background:#e6f5f3;color:#006363;border:1px solid #88bcb9}
+#pickSong:hover,#songChoices button:hover{background:#d8f2ed}
+#songChooser{width:min(390px,92vw);border:1px solid #d9e7e8;border-radius:18px;padding:16px 18px 21px;color:#143d4f;box-shadow:0 16px 70px #11354933;max-height:90dvh}
+#songChooser::backdrop{background:#0b2e4166}
+#songChooser header{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+#songChooser h2{margin:0}
+#closeChoices{color:#006d6b;background:transparent;width:auto;padding:10px 4px;font-size:14px}
+#songChoices{display:grid;gap:10px}
+#songChoices button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;line-height:1.4;text-align:left;color:#143d4f;background:#f2f9fa;border:1px solid #c7dedd;letter-spacing:normal}
+#songChoices button strong,#songChoices button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songChoices button small{font-weight:400;color:#496678}
+#songChoices button span{grid-column:2;grid-row:1 / 3;font-size:12px;font-weight:550;color:#006866}
+#songChoices button:disabled{cursor:default;opacity:.55}
+#songChoices button:enabled:hover{background:#d8f2ed}
