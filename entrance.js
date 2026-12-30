@@ -330,8 +330,8 @@ async function render(id,progress=()=>{}){
  const buffer=enc.encode(JSON.stringify(data));let raw='';
  for(let i=0;i<buffer.length;i+=24000)raw+=String.fromCharCode(...buffer.subarray(i,i+24000));
  const page=lesson.reader.replace('__LIBRARY_BASE64__',btoa(raw));
- // Dark from the first moment, so that it never flashes white.
- frame.srcdoc=data.view.dark===true?page.replace('<html ','<html data-theme="dark" '):page;
+ // Dark, and without the panel on the left, from the first moment, so that nothing flashes.
+ frame.srcdoc=page.replace('<html ','<html '+(data.view.dark===true?'data-theme="dark" ':'')+(data.view.menu===false?'data-menu="away" ':''));
  offlineButton=null;
  frame.addEventListener('load',()=>attachOffline(frame));
  player=frame;document.body.append(frame);$('cover').hidden=true;
